@@ -1,0 +1,50 @@
+.opening{min-height:80vh;display:flex;align-items:center;justify-content:center;gap:14px;color:var(--muted)}
+.account,.storage-label,.hub-bar,.modes,.modes button,.auth-tabs,.pair-list button,.hub-bar label{display:flex;align-items:center}
+.account{gap:7px;min-width:0;font-size:13px;font-weight:580;white-space:nowrap;letter-spacing:-.012em;padding:8px 0}
+.account span{max-width:128px;text-overflow:ellipsis;overflow:hidden}
+.account:hover,.pair-list button:hover,.hub-filter-notice button{color:var(--red)}
+.signed .icon,.storage-label[data-action=refresh] .icon{color:#208062}
+.bottom .storage-label{font-size:12px;padding:2px 12px;gap:8px;min-height:33px;color:#686e78}
+.bottom .storage-label .red{color:var(--red)}
+.auth-tabs,.modes{background:#f2f2f4;border-radius:10px;padding:4px;gap:4px}
+.auth-tabs{margin:18px 0}
+.auth-tabs button,.modes button{padding:9px;flex:1;white-space:nowrap;font-size:13px;font-weight:570;color:#616672;border-radius:7px;gap:6px;justify-content:center}
+.auth-tabs button[aria-pressed=true],.modes button[aria-pressed=true]{color:var(--ink);background:white;box-shadow:0 1px 5px #23253416}
+#auth-notice:not(:empty),.auth .local-info,#forgot{font-size:13px;line-height:1.55;margin-top:12px}
+#auth-notice{color:#206548}
+.auth .local-info{color:#757881;border-top:1px solid var(--stroke);padding-top:12px}
+.hub-bar{flex-wrap:wrap;gap:12px;margin-bottom:20px;justify-content:space-between}
+.modes{background:#ebebed}
+.modes button{padding:7px 14px}
+.hub-bar select{height:39px;padding:6px 12px;max-width:42%;font-size:13px;min-width:0;text-overflow:ellipsis;border-radius:9px;background:white;border:1px solid var(--stroke)}
+.hub-bar label{gap:5px;font-weight:500;cursor:pointer;font-size:13px;color:var(--muted)}
+.hub-bar input{accent-color:var(--red);width:15px;height:15px}
+.hub-filter-notice{font-size:13px;color:var(--muted);margin:-4px 0 16px}
+.pair-list>div:not(.net-tools){display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;padding:10px 14px}
+.pair-list>div+div:not(:nth-child(2)){border-top:1px solid var(--stroke)}
+.pair-list button{font-size:13px;text-align:left;gap:10px;font-weight:570;border-radius:8px;padding:9px;line-height:1.5;overflow-wrap:anywhere;min-width:0}
+.pair-list button:hover{background:#f9f9fa}
+.pair-list .icon{color:var(--muted)}
+.pair-list p{padding:18px}
+.pair-list .more{margin:10px auto}
+@media(min-width:851px) and (max-width:1160px){.bar-inner{gap:13px}.bar .search{width:41%}.bar kbd{display:none}.account span{max-width:94px}}
+@media(max-width:850px){.bar .account{width:28px;height:33px;min-width:28px;justify-content:center}.account span{display:none}.account .icon{width:20px;height:20px}.bar .signed{background:#e8f4ec;border-radius:50%;height:28px}}
+@media(max-width:600px){
+  .hub-bar{gap:8px;margin-bottom:12px}
+  .modes button{padding:6px 9px}
+  .hub-bar select{padding:0 6px;font-size:12px}
+  .pair-list>div:not(.net-tools){padding:9px;gap:4px}
+  .pair-list button{padding:4px;gap:5px;font-size:12px;align-items:flex-start}
+  .pair-list .dot{margin-top:5px}
+  .bar-inner{gap:5px}
+}
+@media(max-width:400px){.bar-inner .word{font-size:19px}.new span{font-size:0}.new span::after{content:"Ajouter";font-size:12.5px}}
+@media(max-width:340px){.bar-inner .word img{display:none}}
+@media(min-width:720px) and (min-height:760px){
+ dialog.editor{width:min(670px,94vw);max-height:min(945px,94dvh)}
+ .editor form{gap:11px}
+ .editor .modal-scroll{padding-top:16px}
+ .editor .modal-head{padding-block:15px}
+ .editor textarea{height:78px}
+ .editor .type-choice label{padding-inline:15px}
+}
