@@ -13,7 +13,7 @@ Fil rouge rassemble les informations que vous lisez, voyez ou entendez. Vous pou
 5. Dans **Hub des liens**, sélectionnez un point pour retrouver les fiches liées ou choisissez **Liens** pour parcourir les paires de fiches. Le filtre par thème montre aussi les connexions directes. Les archives sont incluses par défaut.
 6. Pour chercher, utilisez **Ctrl K** ou **⌘ K**. La recherche porte sur la vue sélectionnée.
 
-La première ouverture crée douze exemples. Les dates illustrent le classement dans le fil. Le bouton **Retirer les exemples** conserve vos fiches et les exemples modifiés.
+Le fil démarre vide. Dans le hub, faites glisser une fiche ou courbez un lien avec la souris. La disposition est enregistrée par compte dans ce navigateur. Utilisez la flèche circulaire pour rétablir le placement automatique.
 
 ## Données et sauvegardes
 

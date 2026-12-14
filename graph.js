@@ -1,3 +1,4 @@
+import {layout} from './layout.js';
 import {esc, titleOf, icon, ib, plural} from './ui.js';
 
 export function edges(items) {
@@ -121,10 +122,10 @@ export function network(entries,topics,focus) {
   }).join('');
   return `<section class="network panel">
     <div class="net-tools"><span>${plural(entries.length,'info')} · ${plural(links.length,'lien')}</span>
-    ${ib('zoom-out','minus','Réduire')}${ib('zoom-reset','maximize-2','Ajuster à la largeur')}${ib('zoom-in','plus','Agrandir')}</div>
+    <button type="button" class="icon-btn reset-layout" title="Réinitialiser la disposition" aria-label="Réinitialiser la disposition">${icon("rotate-ccw",16)}</button>${ib('zoom-out','minus','Réduire')}${ib('zoom-reset','maximize-2','Ajuster à la largeur')}${ib('zoom-in','plus','Agrandir')}</div>
     <div class="net-scroll points" tabindex="0" role="region" aria-label="Carte interactive des informations">
     <svg id="map" role="group" aria-label="Informations et connexions">${lines}${points}</svg></div>
-    <p>Chaque pastille indique le thème principal et le nombre de liens. Sélectionnez-la pour les voir.</p>
+    <p>Faites glisser une fiche pour la déplacer ou un trait pour le courber. Cliquez sur un point pour voir ses liens.</p>
   </section>`;
 }
 
@@ -144,6 +145,7 @@ function wirePath([x,y],[u,v],step,gap) {
 }
 
 function positionMap(map,width) {
+  map.querySelectorAll('.wire-hit').forEach(path=>path.remove());
   const nodes=[...map.querySelectorAll('.node')];
   const wires=[...map.querySelectorAll('.wire')];
   const cols=Math.min(Math.ceil(Math.sqrt(nodes.length*1.3)), Math.max(2,Math.floor(width/171)));
@@ -170,11 +172,8 @@ function positionMap(map,width) {
       box.setAttribute('width',labelWidth);
     }
   });
-  for(const wire of wires) {
-    const a=positions.get(wire.dataset.a), b=positions.get(wire.dataset.b);
-    wire.setAttribute('d',wirePath(a,b,step,gap));
-  }
-  map.setAttribute('viewBox',`0 0 ${width} ${height}`);
+  map.setAttribute('viewBox','0 0 '+width+' '+height);
+  layout(map,positions,wires,labelWidth,(a,b)=>wirePath(a,b,step,gap));
 }
 
 function enablePan(area) {

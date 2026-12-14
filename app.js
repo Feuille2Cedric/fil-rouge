@@ -1,9 +1,9 @@
 import { loadState, saveState, readBackup, exportBackup } from './storage.js';
-import { examples, day } from './examples.js';
+import { cleanFeed, day } from './examples.js?v=2';
 import { $, $$, icon, ib, types, esc, dot, pill, plural, typeMark, sourceOf, titleOf, searchEntry, shortDate } from './ui.js';
 import { modal, dismiss, message, ask, topDialog, closeAll } from './dialogs.js';
 import { makeEditor } from './editor.js';
-import { preview, network, resizeNetwork, edges } from './graph.js';
+import { preview, network, resizeNetwork, edges } from './graph.js?v=2';
 import { connect, user, updated, loadCloud, saveCloud } from './cloud.js';
 import { accountButton, showAccount } from './account.js';
 
@@ -32,7 +32,7 @@ async function refresh(force=false) {
     if(force||await updated()){
       if(saving||(!force&&topDialog()))return;
       const current=await loadCloud();
-      state=current||examples();
+      state=cleanFeed(current);
       if(topicId&&!topicOf(topicId)){topicId='';view='all';}
       render();
       if(force) closeAll();
@@ -108,7 +108,7 @@ function navigation(){
        ${icon(symbol,19)} ${label}${count?`<span class="attention">${count}</span>`:''}</button>`;
      }).join('')}</nav>
      <div class="theme-head">Thèmes ${ib('new-topic','plus','Créer un thème')}</div>
-     <nav class="themes">${state.topics.map(t=>`<button data-action="topic" data-id="${t.id}" ${topicId===t.id?'aria-current="page"':''}>
+     <nav class="themes">${!state.topics.length?'<button data-action="new-topic" class="first-theme">Créer un thème</button>':''}${state.topics.map(t=>`<button data-action="topic" data-id="${t.id}" ${topicId===t.id?'aria-current="page"':''}>
        ${dot(t)}<span>${esc(t.name)}</span><small>${list.filter(e=>e.topics.includes(t.id)).length}</small></button>`).join('')}</nav>
      </div>
      <nav class="bottom">
@@ -223,6 +223,11 @@ function more(){return '<button class="secondary more" data-action="more">Affich
 
 function empty() {
   const filtering=query||filter;
+  if(!filtering&&view==='all'&&!state.entries.length)return `<div class="welcome panel">
+  <div class="orbit"><i>${icon('newspaper',27)}</i><i>${icon('pen-line',32)}</i><i>${icon('image',26)}</i></div>
+  <h2>Votre première info</h2><p>Gardez une idée, une source ou une image.<br>Reliez vos trouvailles au fil du temps.</p>
+  <button class="primary" data-action="new">${icon('plus')} Ajouter une info</button>
+  </div>`;
   const title=filtering?'Aucune info trouvée':({favorite:'Aucun favori',archived:'Aucune archive',verify:'Tout est vérifié !'})[view]||'Votre fil commence ici';
   const hint=filtering?'Essayez une autre recherche ou effacez les filtres.':
     ({favorite:'Cliquez sur l’étoile d’une info pour la retrouver ici.',archived:'Les infos archivées restent disponibles ici.',verify:'Vous retrouverez ici les informations marquées « À vérifier ».'})[view]||
@@ -375,7 +380,7 @@ function help() {
     <h3>Retrouver une information</h3><p>La recherche parcourt la vue sélectionnée, y compris les thèmes et les sources. Pour chercher dans les archives, ouvrez d’abord « Archives ».</p>
     <h3>Un fil par compte</h3><p>Connectez-vous avec Mes Apps pour synchroniser vos fiches avec Supabase. Une connexion Internet est nécessaire. Le fil local, visible sans connexion, reste séparé. Pour le transférer, exportez-le puis restaurez-le sur votre compte.</p>
     <p>Déconnectez-vous sur les appareils partagés. Les applications hébergées sur la même origine GitHub Pages partagent le stockage du navigateur. Conservez vos sauvegardes en lieu sûr.</p>
-    <p>Les dates des exemples illustrent le classement dans le fil. Elles ne correspondent pas aux dates de publication.</p>
+
     <a class="text-btn" href="https://github.com/Feuille2Cedric/fil-rouge/blob/main/CREDITS.md" target="_blank" rel="noopener noreferrer">Crédits photos et licences ${icon('arrow-up-right',16)}</a>`,'help-dialog');
 }
 const popup=$('#popup');
@@ -446,7 +451,7 @@ async function action(button) {
     case 'order':sort=id;renderMain();break;
     case 'new-setting':case 'edit-setting':closeAll();editTopic(topicOf(id));break;
     case 'new-topic':case 'edit-topic':document.body.classList.remove('drawer');editTopic(topicOf(id));break;
-    case 'new':edit(null,{type:filter||'note',topics:topicId?[topicId]:[],favorite:view==='favorite',verify:view==='verify'});break;
+    case 'new':edit(null,{type:id||filter||'note',topics:topicId?[topicId]:[],favorite:view==='favorite',verify:view==='verify'});break;
     case 'read':if(!getSelection()?.toString()||button.tagName==='BUTTON')read(e);break;
     case 'read-links':read(e,true);break;
     case 'back':read(entryOf(trail.pop()),false,true);break;
@@ -497,10 +502,12 @@ try {
   $('#shell').innerHTML='<div class="opening"><img src="assets/logo.svg" alt="" width="42">Ouverture de votre fil…</div>';
   await connect();
   state=user?await loadCloud():await loadState();
-  if(!state){
-    state=examples();
-    if(!user)await saveState(state);
+  const cleaned=cleanFeed(state);
+  if(state&&state!==cleaned) {
+    if(user) await saveCloud(cleaned);
+    else await saveState(cleaned);
   }
+  state=cleaned;
   start();
   if(user){
     setInterval(()=>refresh(),30000);

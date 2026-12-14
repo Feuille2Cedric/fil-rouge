@@ -46,6 +46,27 @@
 .network .node:is(:focus-visible,[aria-pressed=true]) circle:first-of-type {opacity:.33}
 .network .node:focus-visible .hitbox {stroke:#3777d2;stroke-width:2}
 .network .node[aria-pressed=true] .node-title {border-width:2px}
+.network .node,.wire-hit{cursor:grab;touch-action:none}
+.network .dragging{cursor:grabbing}
+.wire-hit{fill:none;stroke:transparent;stroke-width:16;pointer-events:stroke}
+.network .wire.hover{stroke:var(--red);stroke-width:3;opacity:1}
+.node.dragging .node-title{box-shadow:0 6px 20px #23121b22}
+:root{--bg:#f6f7fa;--ink:#191c27;--stroke:#e6e8ed;--red:#df392f;--light:#fff0ee}
+.bar{background:#ffffffed;backdrop-filter:blur(16px)}
+.panel{border-radius:20px;box-shadow:0 4px 16px #23294206}
+.primary{border-radius:12px;box-shadow:0 4px 12px #da372e24}
+.filters button,.pill{border-radius:30px}
+.first-theme{border:1px dashed #d5d8e0;font-size:13px;justify-content:center;margin:0 6px}
+.welcome{padding:clamp(42px,6vw,82px) 15px;text-align:center;background:radial-gradient(ellipse at 50% 0,#ffefea,transparent 58%),white}
+.welcome h2{font-size:clamp(23px,2vw,30px);letter-spacing:-.045em}
+.welcome p{color:#626876;margin:12px 0 24px;line-height:1.75}
+.orbit{display:flex;align-items:center;justify-content:center;position:relative;gap:12px;margin:0 auto 34px}
+.orbit i{display:grid;place-items:center;background:white;color:#6c63cb;width:58px;height:58px;transform:rotate(-13deg);border-radius:17px;box-shadow:0 8px 26px #68292215,0 1px 3px #3120120c}
+.orbit i:nth-child(2){transform:translateY(-13px);width:74px;height:74px;background:linear-gradient(145deg,#ff6d54,#dc312b);color:white;border-radius:22px}
+.orbit i:last-child{transform:rotate(13deg);color:#219877}
+.orbit:before{content:"";position:absolute;width:162px;top:44%;border-top:2px dashed #f19687}
+.map-preview .points:not(:has(svg[viewBox])){display:flex;flex-direction:column;justify-content:center;gap:14px}
+.map-preview .points:not(:has(svg[viewBox])) svg{color:#d9534c}
 .network .node[aria-pressed=true] span {font-weight:700}
 .network .net-tools span {font-weight:580;color:#565b65}
 @media (max-width:600px) {
