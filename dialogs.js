@@ -1,4 +1,4 @@
-import { $, ib, esc } from './ui.js?v=3';
+import { $, ib, esc } from './ui.js?v=4';
 
 export const topDialog = () => $('dialog:last-child');
 export function closeAll() {

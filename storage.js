@@ -2,7 +2,7 @@
 const DATABASE = 'fil-rouge';
 const STORE = 'carnet';
 const MAX_FILE = 10 * 1024 * 1024;
-const TYPES = ['note', 'article', 'image', 'quote', 'document', 'person', 'country'];
+const TYPES = ['note', 'article', 'image', 'quote', 'document', 'person', 'country', 'organization'];
 const COVERS = ['', 'assets/assemblee.webp', 'assets/paris.webp'];
 const FORMATS = {
   'image/jpeg': ['jpg', 'jpeg', 'jfif'],
@@ -180,8 +180,23 @@ export function validateState(state, fullCheck = false) {
     check(!links.has(key), 'Deux fiches ont le même identifiant.');
     const related = ids(entry.links);
     links.set(key, new Set(related));
+    const extra={};
+    if(entry.rating)extra.rating=text(entry.rating,60);
+    if(entry.sources){
+      check(Array.isArray(entry.sources));
+      extra.sources=entry.sources.map(s=>{
+        check(validUrl(text(s.url,8192)),'Adresse de source invalide.');
+        return {name:text(s.name,500),url:s.url,rating:text(s.rating,60)};
+      });
+    }
+    if(entry.relations){
+      check(Array.isArray(entry.relations));
+      extra.relations=entry.relations.filter(r=>related.includes(r.to)).map(r=>({
+        to:id(r.to),label:text(r.label,90),both:r.both===true
+      }));
+    }
     return {
-      id: key, type, title: text(entry.title, 500), body: text(entry.body),
+      ...extra, id: key, type, title: text(entry.title, 500), body: text(entry.body),
       source: text(entry.source, 500), url: entry.url, date, createdAt,
       topics: topicIds, links: related, favorite, archived, verify, demo, cover,
       attachment: validateFile(entry.attachment, fullCheck),

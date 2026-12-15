@@ -1,4 +1,4 @@
-import { user } from './cloud.js?v=3';
+import { user } from './cloud.js?v=4';
 
 const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
 
@@ -27,6 +27,22 @@ export function layout(map, positions, wires, labelWidth, defaultPath) {
         prefs['node:'+a]||prefs['node:'+b]?`M${from} L${to}`:defaultPath(from,to);
       path.setAttribute('d',line);
       path.hit.setAttribute('d',line);
+      if(path.badge){
+        const len=path.getTotalLength();
+        const covered=(p,[x,y])=>Math.hypot(p.x-x,p.y-y)<25||
+          (Math.abs(p.x-x)<labelWidth/2+4&&p.y>y+18&&p.y<y+72);
+        let start=0,end=len;
+        while(start<len && covered(path.getPointAtLength(start),from))start+=5;
+        while(end>0 && covered(path.getPointAtLength(end),to))end-=5;
+        const mid=Math.max(0,Math.min(len,(start+end)/2));
+        const p=path.getPointAtLength(mid),q=path.getPointAtLength(Math.min(len,mid+2));
+        const angle=Math.atan2(q.y-p.y,q.x-p.x)*180/Math.PI;
+        const flip=angle>90||angle< -90;
+        path.badge.setAttribute('transform','translate('+p.x+' '+p.y+') rotate('+(flip?angle+180:angle)+')');
+        const label=path.dataset.label,dir=Number(path.dataset.dir)*(flip?-1:1);
+        const max=Math.min(22,Math.floor((end-start-18)/6));
+        path.badge.textContent=(dir<0?'← ':'')+(max<3?'':label.length>max?label.slice(0,max-1)+'…':label)+(dir>0?' →':'');
+      }
     }
   }
   for(const path of wires){
@@ -34,6 +50,14 @@ export function layout(map, positions, wires, labelWidth, defaultPath) {
     hit.setAttribute('class','wire-hit');
     path.after(hit);
     path.hit=hit;
+    if(path.dataset.label||Number(path.dataset.dir)){
+      const badge=document.createElementNS(map.namespaceURI,'text');
+      badge.setAttribute('class','wire-caption');
+      badge.setAttribute('text-anchor','middle');
+      badge.setAttribute('dy','0.35em');
+      hit.after(badge);
+      path.badge=badge;
+    }
     hit.onpointerenter=()=>path.classList.add('hover');
     hit.onpointerleave=()=>path.classList.remove('hover');
   }

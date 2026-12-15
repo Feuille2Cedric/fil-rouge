@@ -1,6 +1,7 @@
-import { $, $$, icon, ib, types, typeMark, esc, dot, compact, titleOf, searchEntry, shortDate, plural } from './ui.js?v=3';
-import { modal, message, ask } from './dialogs.js?v=3';
-import { readAttachment } from './storage.js?v=3';
+import {editSources,linkEditor} from './research.js';
+import { $, $$, icon, ib, types, typeMark, esc, dot, compact, titleOf, searchEntry, shortDate, plural } from './ui.js?v=4';
+import { modal, message, ask } from './dialogs.js?v=4';
+import { readAttachment } from './storage.js?v=4';
 import { day } from './examples.js';
 
 export function makeEditor(getState, write, onSave) {
@@ -55,18 +56,19 @@ export function makeEditor(getState, write, onSave) {
       <div class="row"><label>Source<input type="text" name="source" placeholder="Média, émission, personne…" maxlength="500" value="${esc(data.source)}"></label>
       <label>Date<input type="date" name="date" required min="0001-01-01" max="9999-12-31" value="${data.date}"></label></div>
       <label>Adresse du lien<input type="url" name="url" maxlength="8192" value="${esc(data.url)}" placeholder="https://…" inputmode="url"></label>
-      <div class="upload-area"><input class="sr" type="file" id="attach" accept="image/png,image/jpeg,image/gif,image/webp,application/pdf">
+      <div class="references"></div><div class="upload-area"><input class="sr" type="file" id="attach" accept="image/png,image/jpeg,image/gif,image/webp,application/pdf">
       <div id="file-preview"></div></div>
       <fieldset><legend>Thèmes</legend><div class="choices" id="topic-choice"></div></fieldset>`}
       <details class="link-choice" ${linkMode||selected.size?'open':''}>
-        <summary>${icon('link-2')} Relier une info, une personnalité ou un pays <span class="counter"></span>${icon('chevron-down',16)}</summary>
+        <summary>${icon('link-2')} Relier des fiches <span class="counter"></span>${icon('chevron-down',16)}</summary>
         <input type="search" maxlength="500" placeholder="Rechercher ou saisir un nom…" aria-label="Rechercher ou saisir un nom" ${linkMode?'autofocus':''}>
         <div class="quick-links">
           <button type="button" class="secondary person" data-create="person">${icon('user-round',16)} + Personnalité</button>
           <button type="button" class="secondary country" data-create="country">${icon('earth',16)} + Pays</button>
+          <button type="button" class="secondary organization" data-create="organization">${icon('building',16)} + Organisation</button>
         </div>
         <small class="quick-status" role="status"></small>
-        <div class="check-list"></div>
+        <div class="check-list"></div><div class="relations"></div>
       </details>
       ${linkMode?'':`<div class="flags">
         <label><input type="checkbox" name="verify" ${data.verify?'checked':''}> À vérifier</label>
@@ -79,7 +81,10 @@ export function makeEditor(getState, write, onSave) {
     const filter=$('input[type=search]',form);
     const markDirty=()=>dialog.dirty=true;
     form.addEventListener('input',ev=>{ if(ev.target!==filter) markDirty(); });
+    const relations=linkEditor(form,data,selected,()=>[...pending,...getState().entries]);
+    const collect=linkMode?null:editSources(form,data);
     function related() {
+      relations.redraw();
       const state=getState();
       const list=[...pending,...state.entries].filter(e=>e.id!==data.id&&searchEntry(e,state.topics,filter.value))
         .sort((a,b)=>Number(selected.has(b.id))-Number(selected.has(a.id))||b.date.localeCompare(a.date));
@@ -112,6 +117,7 @@ export function makeEditor(getState, write, onSave) {
     $('.check-list',form).onchange=e=>{
       if(e.target.checked) selected.add(e.target.value);
       else selected.delete(e.target.value);
+      relations.redraw();
       $('.counter',form).textContent=selected.size;
     };
     related();
@@ -138,13 +144,13 @@ export function makeEditor(getState, write, onSave) {
       }
       function updateType(){
         const type=form.elements.type.value;
-        const entity=type==='person'||type==='country';
-        $('#title-label',form).textContent=entity?(type==='person'?'Nom de la personnalité':'Nom du pays'):'Titre';
+        const entity=['person','country','organization'].includes(type);
+        $('#title-label',form).textContent=({person:'Nom de la personnalité',organization:'Nom de l’organisation',country:'Nom du pays'})[type]||'Titre';
         form.elements.title.required=entity;
-        form.elements.title.placeholder=entity?(type==='person'?'Prénom et nom':'Nom du pays'):'Donnez un titre à votre info';
-        $('#body-label span',form).textContent=({person:'Fonction et biographie',country:'Contexte et repères',note:'Note',quote:'Citation',article:'Résumé ou commentaire',image:'Légende',document:'Description'})[type];
+        form.elements.title.placeholder=({person:'Prénom et nom',country:'Nom du pays',organization:'Parti, association, entreprise…'})[type]||'Donnez un titre à votre info';
+        $('#body-label span',form).textContent=({organization:'Activités et rôle',person:'Fonction et biographie',country:'Contexte et repères',note:'Note',quote:'Citation',article:'Résumé ou commentaire',image:'Légende',document:'Description'})[type];
         form.elements.body.placeholder=type==='quote'?'Saisissez les mots exacts…':'Qu’aimeriez-vous retenir ?';
-        form.elements.url.required=type==='article'&&!data.attachment;
+        form.elements.url.required=false;
         form.dataset.type=type;
       }
       form.onchange=updateType;
@@ -180,7 +186,9 @@ export function makeEditor(getState, write, onSave) {
         data.topics=[...chosen];
         data.verify=fields.has('verify');
         data.favorite=fields.has('favorite');
-        if(['person','country'].includes(data.type)&&!data.title)return message('Indiquez un nom.',true);
+        collect();
+        if(data.type==='article'&&!data.url&&!data.attachment&&!data.sources.some(s=>s.url))return message('Ajoutez un lien ou une pièce jointe.',true);
+        if(['person','country','organization'].includes(data.type)&&!data.title)return message('Indiquez un nom.',true);
         if(pending.some(e=>selected.has(e.id)&&e.type===data.type&&compact(e.title)===compact(data.title)))return message('Retirez le lien vers la fiche du même nom.',true);
         if(!data.title&&!data.body&&!data.url&&!data.attachment&&!data.cover)
           return message('Saisissez un titre, du texte, un lien ou joignez un fichier.',true);
@@ -202,7 +210,7 @@ export function makeEditor(getState, write, onSave) {
         });
         entries.unshift(...pending.filter(e=>selected.has(e.id)));
         if(!entry) entries.unshift(data);
-        await write({...state,entries});
+        await write({...state,entries:relations.apply(entries)});
         dialog.close();
         onSave(data,!!entry);
         message(linkMode?plural(selected.size,'lien')+' · Mise à jour enregistrée':entry?'Info mise à jour':'Info ajoutée au fil');

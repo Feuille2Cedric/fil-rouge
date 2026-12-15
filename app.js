@@ -1,11 +1,12 @@
-import { loadState, saveState, readBackup, exportBackup } from './storage.js?v=3';
+import {caption,showSources,explore,face} from './research.js';
+import { loadState, saveState, readBackup, exportBackup } from './storage.js?v=4';
 import { cleanFeed, day } from './examples.js?v=2';
-import { $, $$, icon, ib, types, esc, dot, pill, plural, typeMark, sourceOf, titleOf, searchEntry, shortDate } from './ui.js?v=3';
-import { modal, dismiss, message, ask, topDialog, closeAll } from './dialogs.js?v=3';
-import { makeEditor } from './editor.js?v=3';
-import { preview, network, resizeNetwork, edges } from './graph.js?v=3';
-import { connect, user, updated, loadCloud, saveCloud } from './cloud.js?v=3';
-import { accountButton, showAccount } from './account.js?v=3';
+import { $, $$, icon, ib, types, esc, dot, pill, plural, typeMark, sourceOf, titleOf, searchEntry, shortDate } from './ui.js?v=4';
+import { modal, dismiss, message, ask, topDialog, closeAll } from './dialogs.js?v=4';
+import { makeEditor } from './editor.js?v=4';
+import { preview, network, resizeNetwork, edges } from './graph.js?v=4';
+import { connect, user, updated, loadCloud, saveCloud } from './cloud.js?v=4';
+import { accountButton, showAccount } from './account.js?v=4';
 
 let state, view='all', topicId='', filter='', sort='recent', query='', limit=25, focus='', zoom=1, saving=false;
 const entryOf=id=>state.entries.find(e=>e.id===id);
@@ -146,7 +147,7 @@ function hubBar(){
       <button data-action="hub-mode" data-id="map" aria-pressed="${hubMode==='map'}">${icon('waypoints',16)}Carte</button>
       <button data-action="hub-mode" data-id="list" aria-pressed="${hubMode==='list'}">${icon('list',16)}Liens</button>
     </div>
-    <select id="hub-topic" aria-label="Thème des connexions"><option value="">Tous les thèmes</option>
+    <button class="secondary path-open" data-action="path">${icon('route',16)} Chemin</button><select id="hub-topic" aria-label="Thème des connexions"><option value="">Tous les thèmes</option>
     ${state.topics.map(t=>`<option value="${t.id}" ${t.id===hubTopic?'selected':''}>${esc(t.name)}</option>`).join('')}</select>
     ${state.entries.some(e=>e.archived)?`<label><input id="include-archives" type="checkbox" ${includeArchives?'checked':''}> Archives incluses</label>`:''}
   </div>`;
@@ -159,7 +160,7 @@ function pairs(list,pick){
     return `<button data-action="read" data-id="${e.id}">${t?dot(t):icon(types[e.type][1],16)} <span>${esc(titleOf(e))}${e.archived?' · Archive':''}</span></button>`;
   };
   return `<div class="panel pair-list"><div class="net-tools">${plural(links.length,'lien')} · ${plural(list.length,'info')}</div>
-    ${links.slice(0,limit).map(([a,b])=>`<div>${half(a)}${icon('link-2')}${half(b)}</div>`).join('')||
+    ${links.slice(0,limit).map(([a,b])=>`<div>${half(a)}${caption(entryOf(a),entryOf(b))}${half(b)}</div>`).join('')||
       '<p>Ouvrez une fiche et choisissez « Relier » pour créer un lien.</p>'}
     ${links.length>limit?more():''}</div>`;
 }
@@ -198,7 +199,7 @@ function renderMain(){
       <button class="secondary" data-action="read" data-id="${pick.id}">Ouvrir</button>
       <button class="secondary" data-action="link" data-id="${pick.id}">${icon('link-2')} Relier</button></div>
       <h3>${plural(matches.length,'info')} ${matches.length>1?'liées':'liée'}</h3>`:''}
-      ${matches.slice(0,limit).map(e=>mini(e)).join('')||'<p>Aucune info liée.</p>'}
+      ${matches.slice(0,limit).map(e=>(pick?caption(pick,e):"")+mini(e)).join('')||'<p>Aucune info liée.</p>'}
       ${matches.length>limit?more():''}</section></aside>`;
     $('#hub-topic').onchange=e=>{hubTopic=e.target.value;focus='';renderMain();};
     if($('#include-archives'))$('#include-archives').onchange=e=>{includeArchives=e.target.checked;focus='';renderMain();};
@@ -222,8 +223,8 @@ function renderMain(){
 function more(){return '<button class="secondary more" data-action="more">Afficher la suite</button>';}
 
 function empty() {
-  if(!query&&['person','country'].includes(filter))return `<div class="empty panel">${icon(types[filter][1],34)}
-    <h2>${filter==='person'?'Aucune personnalité':'Aucun pays'}</h2><button class="primary" data-action="new">${icon('plus')} ${filter==='person'?'Ajouter une personnalité':'Ajouter un pays'}</button></div>`;
+  if(!query&&['person','country','organization'].includes(filter))return `<div class="empty panel">${icon(types[filter][1],34)}
+    <h2>${filter==='organization'?'Aucune organisation':filter==='person'?'Aucune personnalité':'Aucun pays'}</h2><button class="primary" data-action="new">${icon('plus')} ${filter==='organization'?'Ajouter une organisation':filter==='person'?'Ajouter une personnalité':'Ajouter un pays'}</button></div>`;
   const filtering=query||filter;
   if(!filtering&&view==='all'&&!state.entries.length)return `<div class="welcome panel">
   <div class="orbit"><i>${icon('newspaper',27)}</i><i>${icon('pen-line',32)}</i><i>${icon('image',26)}</i></div>
@@ -240,7 +241,7 @@ function empty() {
 
 function mini(e,verify=false){
   return `<button class="mini" data-action="read" data-id="${e.id}">
-    <span class="mini-icon ${e.type}">${icon(types[e.type][1],17)}</span>
+    <span class="mini-icon ${e.type}">${face(e)?`<img src="${face(e)}" alt="">`:icon(types[e.type][1],17)}</span>
     <span><strong>${esc(titleOf(e))}</strong><small>${shortDate(e.date)}${e.archived?' · Archivée':''}</small></span>
     ${verify?'':icon('chevron-right',15)}</button>`;
 }
@@ -300,7 +301,7 @@ function card(e) {
     <div class="card-head">${meta(e)}${star(e)}${ib('menu','ellipsis','Options de l’info',e.id)}</div>
     <h2 class="${title?'':'sr'}"><button data-action="read" data-id="${e.id}">${esc(title||titleOf(e))}</button></h2>
     ${description(e)}${file(e)}
-    <div class="entity-links">${e.links.map(entryOf).filter(x=>['country','person'].includes(x.type)).map(x=>`<button class="${x.type}" data-action="read" data-id="${x.id}">${icon(types[x.type][1],14)}${esc(titleOf(x))}</button>`).join('')}</div>
+    <div class="entity-links">${e.links.map(entryOf).filter(x=>['country','person','organization'].includes(x.type)).map(x=>`<button class="${x.type}" data-action="read" data-id="${x.id}">${icon(types[x.type][1],14)}${esc(titleOf(x))}</button>`).join('')}</div>
     <div class="card-footer"><div class="pills">${tags(e)}${e.verify?'<span class="pending">'+icon('circle-dashed',13)+'À vérifier</span>':''}</div>
       <div class="link-buttons">${e.links.length?`<button class="links" data-action="read-links" data-id="${e.id}">${plural(e.links.length,'lien')}</button>`:''}<button class="links" data-action="link" data-id="${e.id}">${icon('link-2',17)}Relier</button></div>
     </div></article>`;
@@ -320,20 +321,20 @@ function read(e,links=false,back=false) {
       ${ib('delete','trash-2','Supprimer',e.id)}
     </div>
     <h2>${esc(e.title||(!e.body?titleOf(e):types[e.type][0]))}</h2>
-    ${sourceOf(e)?`<div class="detail-source">${source(e)}</div>`:''}
+    ${showSources(e)}
     ${description(e,true)}${file(e,true)}
     <div class="pills">${tags(e)}</div>
     <button class="verify-switch ${e.verify?'pending':''}" data-action="verify" data-id="${e.id}">${icon(e.verify?'circle-check':'circle-dashed',16)}${e.verify?'Marquer comme vérifiée':'Ajouter aux infos à vérifier'}</button>
     <div class="related"><h3>Infos liées <span class="counter">${e.links.length}</span></h3>
     <button class="secondary" data-action="link" data-id="${e.id}">${icon('link-2',17)} ${e.links.length?'Gérer les liens':'Relier'}</button></div>
-    ${e.links.map(id=>mini(entryOf(id))).join('')}`,'detail');
+    ${e.links.map(id=>caption(e,entryOf(id))+mini(entryOf(id))).join('')}`,'detail');
   dialog.dataset.id=e.id;
   if(links) $('.related',dialog).scrollIntoView({block:'start'});
 }
 
 function removeEntries(ids) {
   return write({...state,entries:state.entries.filter(e=>!ids.has(e.id))
-    .map(e=>({...e,links:e.links.filter(id=>!ids.has(id))}))});
+    .map(e=>({...e,relations:e.relations?.filter(r=>!ids.has(r.to)),links:e.links.filter(id=>!ids.has(id))}))});
 }
 
 function clearDemo(){
@@ -380,7 +381,7 @@ function help() {
   modal('Découvrir Fil rouge',`
     <h3>Garder une trace</h3><p>Utilisez « Nouvelle info » pour enregistrer un lien, une note, une citation ou un fichier. Pour une information entendue, indiquez l’émission, la personne ou la date et cochez « À vérifier » si besoin.</p>
     <h3>Suivre le fil</h3><p>Les thèmes servent à classer. Pour créer un lien dans les deux sens, ouvrez une fiche puis choisissez « Relier » ou « Gérer les liens ». Le hub présente toutes les connexions en carte ou en liste, archives comprises.</p>
-    <h3>Retrouver une information</h3><p>La recherche parcourt la vue sélectionnée, y compris les thèmes et les sources. Pour chercher dans les archives, ouvrez d’abord « Archives ».</p>
+    <h3>Explorer les relations</h3><p>Dans Relier, cochez une fiche puis choisissez le sens et le nom du lien. Dans le hub, Chemin cherche les intermédiaires entre deux fiches. Pour une personnalité, joignez une photo. Les drapeaux sont reconnus par le nom du pays. Évaluez chaque source selon votre propre appréciation.</p><h3>Retrouver une information</h3><p>La recherche parcourt la vue sélectionnée, y compris les thèmes et les sources. Pour chercher dans les archives, ouvrez d’abord « Archives ».</p>
     <h3>Un fil par compte</h3><p>Connectez-vous avec Mes Apps pour synchroniser vos fiches avec Supabase. Une connexion Internet est nécessaire. Le fil local, visible sans connexion, reste séparé. Pour le transférer, exportez-le puis restaurez-le sur votre compte.</p>
     <p>Déconnectez-vous sur les appareils partagés. Les applications hébergées sur la même origine GitHub Pages partagent le stockage du navigateur. Conservez vos sauvegardes en lieu sûr.</p>
 
@@ -467,6 +468,7 @@ async function action(button) {
     case 'delete':ask('Supprimer cette info ?',`« ${titleOf(e)} » et ses liens seront supprimés définitivement. Les autres fiches seront conservées.`,'Supprimer',async()=>{
       await removeEntries(new Set([id])); closeAll();message('Info supprimée');
     },true);break;
+    case 'path':explore(state.entries.filter(e=>includeArchives||!e.archived),focus);break;
     case 'hub-mode':hubMode=id;renderMain();break;
     case 'focus-node':focus=id===focus?'':id;renderMain();if(focus&&innerWidth<1100)$('.graph-list').scrollIntoView({block:'nearest'});break;
     case 'zoom-in':zoom=Math.min(3,zoom+.25);scaleMap();break;

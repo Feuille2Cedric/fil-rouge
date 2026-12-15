@@ -1,4 +1,4 @@
-import {validateState, readAttachment} from './storage.js?v=3';
+import {validateState, readAttachment} from './storage.js?v=4';
 
 const {url,key}=window.PERSONAL_SYNC_CONFIG;
 const storageKey='personal-app-auth';

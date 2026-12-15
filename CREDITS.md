@@ -19,3 +19,5 @@ La photographie et sa [version WebP](assets/assemblee.webp) sont diffusées sous
 [Assemblée Nationale Seine](https://commons.wikimedia.org/wiki/File:Assembl%C3%A9e_Nationale_Seine.jpg), Jebulon, 29 mai 2011.
 
 La photographie a été placée dans le domaine public sous [CC0 1.0 universel](https://creativecommons.org/publicdomain/zero/1.0/deed.fr). [Version WebP](assets/paris.webp).
+
+Drapeaux de [flag-icons](https://github.com/lipis/flag-icons), [licence MIT](assets/flags/LICENSE.txt).

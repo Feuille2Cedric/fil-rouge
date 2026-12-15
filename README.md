@@ -17,6 +17,10 @@ Le fil démarre vide. Dans le hub, faites glisser une fiche ou courbez un lien a
 
 ## Données et sauvegardes
 
+Les fiches **Organisation**, **Pays** et **Personnalité** se créent aussi dans **Relier**. Pour chaque lien sélectionné, choisissez son sens et saisissez un libellé libre. Les anciens liens restent symétriques. **Hub des liens → Chemin** affiche les intermédiaires entre deux fiches, avec une option pour suivre uniquement le sens des flèches. Une photo jointe à une personnalité devient son portrait. Le nom du pays détermine son drapeau.
+
+Dans l’éditeur, utilisez **Ajouter une source** pour compléter la référence principale. La fiabilité de chaque source est votre appréciation.
+
 Le code et les exemples sont publics. Chaque compte possède son propre fil sur Supabase. Une connexion Internet est nécessaire pour lire et enregistrer les données du compte. L’application vérifie la version distante à chaque retour sur la fenêtre et toutes les 30 secondes hors édition. Si un autre appareil a enregistré un changement, le fil ne peut pas être écrasé par une version périmée. Copiez votre saisie, fermez la fiche et choisissez **Mon compte → Actualiser mon fil**.
 
 Sans connexion au compte, le fil local est stocké dans IndexedDB sur cet appareil. Il reste accessible aux autres personnes qui utilisent le même profil. Les fiches du compte ne sont pas copiées dans ce fil local. Pour un article en ligne, Fil rouge conserve l’adresse et les informations que vous saisissez.

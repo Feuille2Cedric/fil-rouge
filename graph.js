@@ -1,5 +1,6 @@
-import {layout} from './layout.js?v=3';
-import {esc, titleOf, icon, ib, plural, types} from './ui.js?v=3';
+import {relation,face} from './research.js';
+import {layout} from './layout.js?v=4';
+import {esc, titleOf, icon, ib, plural, types} from './ui.js?v=4';
 
 export function edges(items) {
   const keys=new Set(items.map(e=>e.id));
@@ -15,7 +16,7 @@ function counts(items,links) {
   return degree;
 }
 
-const colorOf = (entry,topics) => topics.find(t=>t.id===entry.topics[0])?.color || ({person:'#7852c3',country:'#138573'})[entry.type] || '#757b88';
+const colorOf = (entry,topics) => topics.find(t=>t.id===entry.topics[0])?.color || ({person:'#7852c3',country:'#138573',organization:'#ca751f'})[entry.type] || '#757b88';
 
 // On part d’emplacements distincts, puis on rapproche les voisins sans jamais
 // superposer deux titres. Le résultat reste stable quand la sélection change.
@@ -102,10 +103,12 @@ export function network(entries,topics,focus) {
   const links=edges(entries), degree=counts(entries,links);
   const selected=entries.find(e=>e.id===focus);
   const adjacent=new Set(selected?.links);
-  const lines=links.map(([a,b])=>`<path class="wire ${selected?(a===focus||b===focus?'hot':'dim'):''}"
-    data-a="${esc(a)}" data-b="${esc(b)}"/>`).join('');
+  const lookup=new Map(entries.map(e=>[e.id,e]));
+  const lines=links.map(([a,b])=>{const r=relation(lookup.get(a),lookup.get(b));return `<path data-dir="${r.dir}" data-label="${esc(r.label)}" class="wire ${selected?(a===focus||b===focus?'hot':'dim'):''}"
+    data-a="${esc(a)}" data-b="${esc(b)}"/>`}).join('');
   const points=neighbors(entries,degree).map(e=>{
     const color=colorOf(e,topics), n=degree.get(e.id);
+    const photo=face(e);
     const title=esc(titleOf(e));
     const label=`${title} · ${plural(n,'lien')}`;
     return `<g class="node ${selected&&focus!==e.id&&!adjacent.has(e.id)?'muted':''}"
@@ -116,8 +119,9 @@ export function network(entries,topics,focus) {
       <circle r="23" fill="${color}" opacity=".14"/>
       <circle r="17" stroke="white" stroke-width="2.5" fill="${color}"/>
       <text y="4.5" text-anchor="middle" fill="white" font-size="${n>99?10:13}" font-weight="700">${n}</text>
+      ${photo?`<clipPath id="crop-${e.id}"><circle r="18"/></clipPath><image href="${photo}" x="-18" y="-18" width="36" height="36" preserveAspectRatio="xMidYMid slice" clip-path="url(#crop-${e.id})"/><circle cx="16" cy="-13" r="9" fill="${color}"/><text x="16" y="-10" text-anchor="middle" fill="white" font-size="10">${n}</text>`:""}
       <foreignObject y="21" height="48"><div xmlns="http://www.w3.org/1999/xhtml" class="node-title">
-        ${['person','country'].includes(e.type)?icon(types[e.type][1],15):''}<span>${title}</span></div></foreignObject>
+        ${['person','country','organization'].includes(e.type)?icon(types[e.type][1],15):''}<span>${title}</span></div></foreignObject>
     </g>`;
   }).join('');
   return `<section class="network panel">
@@ -145,13 +149,14 @@ function wirePath([x,y],[u,v],step,gap) {
 }
 
 function positionMap(map,width) {
-  map.querySelectorAll('.wire-hit').forEach(path=>path.remove());
+  map.querySelectorAll('.wire-hit,.wire-caption').forEach(path=>path.remove());
   const nodes=[...map.querySelectorAll('.node')];
   const wires=[...map.querySelectorAll('.wire')];
   const cols=Math.min(Math.ceil(Math.sqrt(nodes.length*1.3)), Math.max(2,Math.floor(width/171)));
   const rows=Math.ceil(nodes.length/cols);
   const step=Math.min(width/cols,238);
-  const gap=width<460?114:Math.max(125,Math.min(154,448/rows));
+  const named=wires.some(w=>w.dataset.label||Number(w.dataset.dir));
+  const gap=named?(width<460?167:202):width<460?114:Math.max(125,Math.min(154,448/rows));
   const height=Math.max(width<460?232:278,rows*gap+24);
   const labelWidth=Math.floor(Math.min(176,step-(width<460?18:30)));
   const slots=nodes.map((node,i)=>{

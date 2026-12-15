@@ -1,6 +1,6 @@
-import { user,auth } from './cloud.js?v=3';
-import { $, icon, esc } from './ui.js?v=3';
-import { message, modal } from './dialogs.js?v=3';
+import { user,auth } from './cloud.js?v=4';
+import { $, icon, esc } from './ui.js?v=4';
+import { message, modal } from './dialogs.js?v=4';
 
 const mesApps='https://feuille2cedric.github.io/mes-apps/';
 export function accountButton(){
