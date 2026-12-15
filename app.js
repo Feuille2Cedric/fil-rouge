@@ -4,11 +4,11 @@ import { cleanFeed, day } from './examples.js?v=2';
 import { $, $$, icon, ib, types, esc, dot, pill, plural, typeMark, sourceOf, titleOf, searchEntry, shortDate } from './ui.js?v=4';
 import { modal, dismiss, message, ask, topDialog, closeAll } from './dialogs.js?v=4';
 import { makeEditor } from './editor.js?v=4';
-import { preview, network, resizeNetwork, edges } from './graph.js?v=4';
+import { preview, network, resizeNetwork, edges } from './graph.js?v=5';
 import { connect, user, updated, loadCloud, saveCloud } from './cloud.js?v=4';
 import { accountButton, showAccount } from './account.js?v=4';
 
-let state, view='all', topicId='', filter='', sort='recent', query='', limit=25, focus='', zoom=1, saving=false;
+let state, view='all', topicId='', filter='', sort='recent', query='', limit=25, focus='', saving=false;
 const entryOf=id=>state.entries.find(e=>e.id===id);
 const topicOf=id=>state.topics.find(t=>t.id===id);
 const active=()=>state.entries.filter(e=>!e.archived);
@@ -124,7 +124,7 @@ function render(){
 }
 
 function navigate(next,topic='') {
-  view=next; topicId=topic; filter=query=focus=''; limit=25; zoom=1;
+  view=next; topicId=topic; filter=query=focus=''; limit=25;
   hubMode='map';hubTopic='';includeArchives=true;
   $('#query').value='';
   document.body.classList.remove('drawer','searching');
@@ -184,8 +184,14 @@ function renderMain(){
       ${icon(sort==='oldest'?'arrow-up-narrow-wide':'arrow-down-wide-narrow',17)}${sorts[sort]} ${icon('chevron-down',15)}</button>`:
       `<button data-action="view" data-id="all" class="secondary">${icon('rows-3',16)} Mon fil</button>`}
     </div>`;
+  document.body.classList.toggle('hub-open',map&&hubMode==='map');
+  if(!map||hubMode!=='map'||!list.length) document.body.classList.remove('wide-map');
   if(map){
-    const pick=list.find(e=>e.id===focus);
+    const pick=state.entries.find(e=>e.id===focus&&(includeArchives||!e.archived));
+    if(pick){
+      const ids=new Set([pick.id,...pick.links]);
+      list=state.entries.filter(e=>ids.has(e.id)&&(includeArchives||!e.archived));
+    }
     const matches=pick?pick.links.map(entryOf).filter(e=>includeArchives||!e.archived):list;
     const scroller=$('.net-scroll');
     const x=scroller?.scrollLeft||0,y=scroller?.scrollTop||0;
@@ -199,7 +205,7 @@ function renderMain(){
       <button class="secondary" data-action="read" data-id="${pick.id}">Ouvrir</button>
       <button class="secondary" data-action="link" data-id="${pick.id}">${icon('link-2')} Relier</button></div>
       <h3>${plural(matches.length,'info')} ${matches.length>1?'liées':'liée'}</h3>`:''}
-      ${matches.slice(0,limit).map(e=>(pick?caption(pick,e):"")+mini(e)).join('')||'<p>Aucune info liée.</p>'}
+      ${matches.slice(0,limit).map(e=>(pick?caption(pick,e):"")+'<div class="find-node">'+mini(e)+(hubMode==='map'?ib('focus-node','crosshair','Isoler les liens de '+titleOf(e),e.id):'')+'</div>').join('')||'<p>Aucune info liée.</p>'}
       ${matches.length>limit?more():''}</section></aside>`;
     $('#hub-topic').onchange=e=>{hubTopic=e.target.value;focus='';renderMain();};
     if($('#include-archives'))$('#include-archives').onchange=e=>{includeArchives=e.target.checked;focus='';renderMain();};
@@ -417,7 +423,7 @@ async function toggle(e,key,button) {
 }
 
 function scaleMap(){
-  resizeNetwork(zoom);
+  resizeNetwork();
 }
 function search(){
   document.body.classList.add('searching');
@@ -470,10 +476,14 @@ async function action(button) {
     },true);break;
     case 'path':explore(state.entries.filter(e=>includeArchives||!e.archived),focus);break;
     case 'hub-mode':hubMode=id;renderMain();break;
-    case 'focus-node':focus=id===focus?'':id;renderMain();if(focus&&innerWidth<1100)$('.graph-list').scrollIntoView({block:'nearest'});break;
-    case 'zoom-in':zoom=Math.min(3,zoom+.25);scaleMap();break;
-    case 'zoom-out':zoom=Math.max(.5,zoom-.25);scaleMap();break;
-    case 'zoom-reset':zoom=1;scaleMap();break;
+    case 'map-full':document.body.classList.toggle('wide-map');break;
+    case 'focus-node':
+      focus=id===focus?'':id;limit=25;renderMain();
+      if(innerWidth<1100&&!document.body.classList.contains('wide-map'))$('.network')?.scrollIntoView({block:'nearest'});
+      break;
+    case 'zoom-in':resizeNetwork(1);break;
+    case 'zoom-out':resizeNetwork(-1);break;
+    case 'zoom-reset':resizeNetwork(0);break;
   }
 }
 
@@ -491,7 +501,8 @@ document.addEventListener('keydown',e=>{
   if(topDialog()) return;
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k') { e.preventDefault();search(); }
   if(e.key==='Escape'){
-    if(!popup.hidden) popup.hidden=true;
+    if(document.body.classList.contains('wide-map'))document.body.classList.remove('wide-map');
+    else if(!popup.hidden) popup.hidden=true;
     else if(document.body.classList.contains('drawer')) document.body.classList.remove('drawer');
     else clearSearch();
   }

@@ -4,7 +4,7 @@ const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
 
 export function layout(map, positions, wires, labelWidth, defaultPath) {
   const {width:w,height:h}=map.viewBox.baseVal;
-  const key='fil-rouge:layout:'+(user?.id||'local');
+  const key='fil-rouge:map5:'+(user?.id||'local')+':'+map.closest('.network').dataset.center+':'+[...positions.keys()].sort().join(',');
   const read=()=>{try{return JSON.parse(localStorage.getItem(key))||{}}catch{return {}}};
   const prefs=read();
   const nodes=[...map.querySelectorAll('.node')];

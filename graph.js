@@ -1,5 +1,5 @@
 import {relation,face} from './research.js';
-import {layout} from './layout.js?v=4';
+export {resizeNetwork} from './canvas.js';
 import {esc, titleOf, icon, ib, plural, types} from './ui.js?v=4';
 
 export function edges(items) {
@@ -16,7 +16,7 @@ function counts(items,links) {
   return degree;
 }
 
-const colorOf = (entry,topics) => topics.find(t=>t.id===entry.topics[0])?.color || ({person:'#7852c3',country:'#138573',organization:'#ca751f'})[entry.type] || '#757b88';
+const colorOf = e=>({person:'#7750c5',country:'#078678',organization:'#ca751f',article:'#d94137',quote:'#497bda'})[e.type]||'#497bda';
 
 // On part d’emplacements distincts, puis on rapproche les voisins sans jamais
 // superposer deux titres. Le résultat reste stable quand la sélection change.
@@ -100,7 +100,10 @@ export function preview(items,topics) {
 }
 
 export function network(entries,topics,focus) {
-  const links=edges(entries), degree=counts(entries,links);
+
+  const pivot=entries.find(e=>e.id===focus);
+  if(pivot) entries=entries.filter(e=>e===pivot||pivot.links.includes(e.id));
+  const links=edges(entries).filter(pair=>!pivot||pair.includes(focus)), degree=counts(entries,links);
   const selected=entries.find(e=>e.id===focus);
   const adjacent=new Set(selected?.links);
   const lookup=new Map(entries.map(e=>[e.id,e]));
@@ -112,7 +115,7 @@ export function network(entries,topics,focus) {
     const title=esc(titleOf(e));
     const label=`${title} · ${plural(n,'lien')}`;
     return `<g class="node ${selected&&focus!==e.id&&!adjacent.has(e.id)?'muted':''}"
-      style="--node-color:${color}" data-action="focus-node" data-id="${esc(e.id)}"
+      data-count="${n}" style="--node-color:${color}" data-action="focus-node" data-id="${esc(e.id)}"
       role="button" aria-label="${label}" aria-pressed="${focus===e.id}" tabindex="0">
       <title>${label}</title>
       <rect class="hitbox" y="-24" height="92" rx="11" fill="transparent"/>
@@ -124,90 +127,14 @@ export function network(entries,topics,focus) {
         ${['person','country','organization'].includes(e.type)?icon(types[e.type][1],15):''}<span>${title}</span></div></foreignObject>
     </g>`;
   }).join('');
-  return `<section class="network panel">
-    <div class="net-tools"><span>${plural(entries.length,'info')} · ${plural(links.length,'lien')}</span>
-    <button type="button" class="icon-btn reset-layout" title="Réinitialiser la disposition" aria-label="Réinitialiser la disposition">${icon("rotate-ccw",16)}</button>${ib('zoom-out','minus','Réduire')}${ib('zoom-reset','maximize-2','Ajuster à la largeur')}${ib('zoom-in','plus','Agrandir')}</div>
+  return `<section class="network panel" data-center="${pivot?.id||''}">
+    <div class="net-tools">${pivot?'<button class="all-network" data-action="focus-node">← Tout voir</button>':''}<span>${plural(entries.length,'info')} · ${plural(links.length,'lien')}</span>
+    <button type="button" class="icon-btn reset-layout" title="Réinitialiser la disposition" aria-label="Réinitialiser la disposition">${icon("rotate-ccw",16)}</button>${ib('zoom-out','minus','Réduire')}<button class="zoom-value" data-action="zoom-reset" title="Recentrer">100 %</button>${ib('zoom-in','plus','Agrandir')}${ib('map-full','maximize-2','Agrandir ou réduire la carte')}</div>
     <div class="net-scroll points" tabindex="0" role="region" aria-label="Carte interactive des informations">
     <svg id="map" role="group" aria-label="Informations et connexions">${lines}${points}</svg></div>
-    <p>Faites glisser une fiche pour la déplacer ou un trait pour le courber. Cliquez sur un point pour voir ses liens.</p>
+    <div class="map-tip"></div>
+    <div class="key-map">${Object.entries({person:'Personnalité',country:'Pays',organization:'Organisation',article:'Article',note:'Autre'}).map(([type,name])=>'<span style="--t:'+colorOf({type})+'">'+name+'</span>').join('')}</div>
+    <p>${pivot?'Liens directs · '+esc(titleOf(pivot)):'Cliquez sur une fiche pour isoler ses liens. Molette pour zoomer, fond à glisser pour naviguer.'}</p>
   </section>`;
 }
 
-// Lorsqu’un lien saute une rangée ou une colonne, il contourne les fiches
-// intermédiaires dans l’espace libre entre leurs cartouches.
-function wirePath([x,y],[u,v],step,gap) {
-  if (Math.abs(x-u)>step*1.1 && Math.abs(y-v)<gap*1.35) {
-    const lane=Math.max(y,v)-gap*.34;
-    return `M${x} ${y} Q${x} ${lane} ${x+(u-x)*.14} ${lane} H${u+(x-u)*.14} Q${u} ${lane} ${u} ${v}`;
-  }
-  if(Math.abs(y-v)>gap*1.35) {
-    const lane=x+(x<=u?1:-1)*(step*.5-5);
-    const sign=Math.sign(v-y);
-    return `M${x} ${y} Q${lane} ${y} ${lane} ${y+sign*38} V${v-sign*38} Q${lane} ${v} ${u} ${v}`;
-  }
-  return `M${x} ${y} L${u} ${v}`;
-}
-
-function positionMap(map,width) {
-  map.querySelectorAll('.wire-hit,.wire-caption').forEach(path=>path.remove());
-  const nodes=[...map.querySelectorAll('.node')];
-  const wires=[...map.querySelectorAll('.wire')];
-  const cols=Math.min(Math.ceil(Math.sqrt(nodes.length*1.3)), Math.max(2,Math.floor(width/171)));
-  const rows=Math.ceil(nodes.length/cols);
-  const step=Math.min(width/cols,238);
-  const named=wires.some(w=>w.dataset.label||Number(w.dataset.dir));
-  const gap=named?(width<460?167:202):width<460?114:Math.max(125,Math.min(154,448/rows));
-  const height=Math.max(width<460?232:278,rows*gap+24);
-  const labelWidth=Math.floor(Math.min(176,step-(width<460?18:30)));
-  const slots=nodes.map((node,i)=>{
-    const row=Math.floor(i/cols);
-    const size=Math.min(cols,nodes.length-row*cols);
-    const col=row%2 ? size-1-i%cols : i%cols;
-    const x=width/2+(col-(size-1)/2)*step;
-    const y=height/2+(row-(rows-1)/2)*gap-21+(size>1?(col%2?1:-1)*gap*.105:0);
-    return [Math.round(x),Math.round(y)];
-  });
-  arrange(nodes.map(n=>n.dataset.id),wires.map(w=>[w.dataset.a,w.dataset.b]),slots,step,gap);
-  const positions=new Map();
-  nodes.forEach((node,i)=>{
-    positions.set(node.dataset.id,slots[i]);
-    node.setAttribute('transform',`translate(${slots[i]})`);
-    for(const box of node.querySelectorAll('rect,foreignObject')) {
-      box.setAttribute('x',-labelWidth/2);
-      box.setAttribute('width',labelWidth);
-    }
-  });
-  map.setAttribute('viewBox','0 0 '+width+' '+height);
-  layout(map,positions,wires,labelWidth,(a,b)=>wirePath(a,b,step,gap));
-}
-
-function enablePan(area) {
-  area.addEventListener('pointerdown',event=>{
-    if(event.pointerType!=='mouse'||event.button!==0||event.target.closest('.node')) return;
-    area.setPointerCapture(event.pointerId);
-    const x=event.clientX+area.scrollLeft, y=event.clientY+area.scrollTop;
-    area.onpointermove=e=>area.scrollTo(x-e.clientX,y-e.clientY);
-    area.onlostpointercapture=()=>area.onpointermove=null;
-  });
-}
-
-let observer;
-export function resizeNetwork(zoom=1) {
-  const map=document.getElementById('map');
-  if(!map) return;
-  const area=map.parentElement;
-  if(!map.hasAttribute('viewBox')) {
-    positionMap(map,area.clientWidth);
-    observer?.disconnect();
-    observer=new ResizeObserver((_,self)=>{
-      if(!area.isConnected) {self.disconnect();return;}
-      if(area.clientWidth && area.clientWidth!==map.viewBox.baseVal.width) positionMap(map,area.clientWidth);
-    });
-    observer.observe(area);
-    enablePan(area);
-  }
-  const x=(area.scrollLeft+area.clientWidth/2)/area.scrollWidth;
-  const y=(area.scrollTop+area.clientHeight/2)/area.scrollHeight;
-  map.style.width=(zoom*100)+'%';
-  area.scrollTo(x*area.scrollWidth-area.clientWidth/2,y*area.scrollHeight-area.clientHeight/2);
-}
