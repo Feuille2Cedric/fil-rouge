@@ -3,11 +3,12 @@ export const $$ = (selector, root = document) => [...root.querySelectorAll(selec
 export const esc = value => String(value ?? '').replace(/[&<>"']/g, c =>
   ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 export const compact = str => str.trim().normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
-export const icon = (id, size=18) => `<svg width="${size}" height="${size}" class="icon" aria-hidden="true"><use href="./assets/icons.svg#${id}"></use></svg>`;
+export const icon = (id, size=18) => `<svg width="${size}" height="${size}" class="icon" aria-hidden="true"><use href="./assets/icons.svg?v=3#${id}"></use></svg>`;
 export const ib = (action, symbol, label, id='', cls='') =>
   `<button type="button" class="icon-btn ${cls}" data-action="${action}" data-id="${id}" title="${esc(label)}" aria-label="${esc(label)}">${icon(symbol)}</button>`;
 export const plural = (n, text) => `${n} ${text}${n>1?'s':''}`;
 export const types = {
+  person:['Personnalité','user-round'], country:['Pays','earth'],
   article:['Article','newspaper'], note:['Note','sticky-note'], image:['Image','image'],
   quote:['Citation','quote'], document:['Document','file-text']
 };

@@ -1,5 +1,5 @@
-import {layout} from './layout.js';
-import {esc, titleOf, icon, ib, plural} from './ui.js';
+import {layout} from './layout.js?v=3';
+import {esc, titleOf, icon, ib, plural, types} from './ui.js?v=3';
 
 export function edges(items) {
   const keys=new Set(items.map(e=>e.id));
@@ -15,7 +15,7 @@ function counts(items,links) {
   return degree;
 }
 
-const colorOf = (entry,topics) => topics.find(t=>t.id===entry.topics[0])?.color || '#757b88';
+const colorOf = (entry,topics) => topics.find(t=>t.id===entry.topics[0])?.color || ({person:'#7852c3',country:'#138573'})[entry.type] || '#757b88';
 
 // On part d’emplacements distincts, puis on rapproche les voisins sans jamais
 // superposer deux titres. Le résultat reste stable quand la sélection change.
@@ -117,7 +117,7 @@ export function network(entries,topics,focus) {
       <circle r="17" stroke="white" stroke-width="2.5" fill="${color}"/>
       <text y="4.5" text-anchor="middle" fill="white" font-size="${n>99?10:13}" font-weight="700">${n}</text>
       <foreignObject y="21" height="48"><div xmlns="http://www.w3.org/1999/xhtml" class="node-title">
-        <span>${title}</span></div></foreignObject>
+        ${['person','country'].includes(e.type)?icon(types[e.type][1],15):''}<span>${title}</span></div></foreignObject>
     </g>`;
   }).join('');
   return `<section class="network panel">

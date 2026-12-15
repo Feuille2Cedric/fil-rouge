@@ -1,6 +1,6 @@
-import { $, $$, icon, ib, types, esc, dot, compact, titleOf, searchEntry, shortDate, plural } from './ui.js';
-import { modal, message, ask } from './dialogs.js';
-import { readAttachment } from './storage.js';
+import { $, $$, icon, ib, types, typeMark, esc, dot, compact, titleOf, searchEntry, shortDate, plural } from './ui.js?v=3';
+import { modal, message, ask } from './dialogs.js?v=3';
+import { readAttachment } from './storage.js?v=3';
 import { day } from './examples.js';
 
 export function makeEditor(getState, write, onSave) {
@@ -44,12 +44,13 @@ export function makeEditor(getState, write, onSave) {
       links:[], date:day(), archived:false, favorite:false, verify:false, createdAt:Date.now(),
       attachment:null, cover:'', ...defaults, ...entry, demo:false};
     const selected=new Set(data.links);
+    const pending=[];
     const chosen=new Set(data.topics);
     const dialog=modal(linkMode?'Relier des informations':entry?'Modifier l’info':'Nouvelle info',`<form>
       ${linkMode?`<h3>${esc(titleOf(data))}</h3>`:`
       <fieldset class="type-choice"><legend class="sr">Type d’information</legend>${Object.entries(types).map(([id,[label,symbol]])=>
         `<label><input type="radio" name="type" value="${id}" ${data.type===id?'checked':''}>${icon(symbol,16)}${label}</label>`).join('')}</fieldset>
-      <label>Titre<input type="text" name="title" placeholder="Donnez un titre à votre info" maxlength="500" value="${esc(data.title)}" autofocus></label>
+      <label><span id="title-label">Titre</span><input type="text" name="title" maxlength="500" value="${esc(data.title)}" autofocus></label>
       <label id="body-label"><span>Note</span><textarea rows="3" name="body">${esc(data.body)}</textarea></label>
       <div class="row"><label>Source<input type="text" name="source" placeholder="Média, émission, personne…" maxlength="500" value="${esc(data.source)}"></label>
       <label>Date<input type="date" name="date" required min="0001-01-01" max="9999-12-31" value="${data.date}"></label></div>
@@ -58,8 +59,13 @@ export function makeEditor(getState, write, onSave) {
       <div id="file-preview"></div></div>
       <fieldset><legend>Thèmes</legend><div class="choices" id="topic-choice"></div></fieldset>`}
       <details class="link-choice" ${linkMode||selected.size?'open':''}>
-        <summary>${icon('link-2')} Relier à d’autres infos <span class="counter"></span>${icon('chevron-down',16)}</summary>
-        <input type="search" placeholder="Rechercher une info à relier…" aria-label="Rechercher une info à relier" ${linkMode?'autofocus':''}>
+        <summary>${icon('link-2')} Relier une info, une personnalité ou un pays <span class="counter"></span>${icon('chevron-down',16)}</summary>
+        <input type="search" maxlength="500" placeholder="Rechercher ou saisir un nom…" aria-label="Rechercher ou saisir un nom" ${linkMode?'autofocus':''}>
+        <div class="quick-links">
+          <button type="button" class="secondary person" data-create="person">${icon('user-round',16)} + Personnalité</button>
+          <button type="button" class="secondary country" data-create="country">${icon('earth',16)} + Pays</button>
+        </div>
+        <small class="quick-status" role="status"></small>
         <div class="check-list"></div>
       </details>
       ${linkMode?'':`<div class="flags">
@@ -75,14 +81,34 @@ export function makeEditor(getState, write, onSave) {
     form.addEventListener('input',ev=>{ if(ev.target!==filter) markDirty(); });
     function related() {
       const state=getState();
-      const list=state.entries.filter(e=>e.id!==data.id&&searchEntry(e,state.topics,filter.value))
+      const list=[...pending,...state.entries].filter(e=>e.id!==data.id&&searchEntry(e,state.topics,filter.value))
         .sort((a,b)=>Number(selected.has(b.id))-Number(selected.has(a.id))||b.date.localeCompare(a.date));
       $('.counter',form).textContent=selected.size;
       $('.check-list',form).innerHTML=list.map(e=>`<label><input type="checkbox" value="${e.id}" ${selected.has(e.id)?'checked':''}>
-      ${icon(types[e.type][1],16)} <span>${esc(titleOf(e))}${e.archived?' · Archive':''}</span><small>${shortDate(e.date)}</small></label>`).join('')||
+      ${typeMark(e)} <span>${esc(titleOf(e))}${e.archived?' · Archive':''}</span><small>${pending.includes(e)?'Création à la sauvegarde':shortDate(e.date)}</small></label>`).join('')||
         `<p>${filter.value?'Aucune info trouvée.':'Créez une deuxième info pour établir un lien.'}</p>`;
     }
-    filter.oninput=related;
+    const status=$('.quick-status',form);
+    filter.oninput=()=>{status.textContent='';related();};
+    filter.onkeydown=ev=>{if(ev.key==='Enter')ev.preventDefault();};
+    for(const button of $$('[data-create]',form))button.onclick=()=>{
+      const title=filter.value.trim(),type=button.dataset.create;
+      filter.focus();
+      if(!title){status.textContent='Saisissez le nom ci-dessus, puis cliquez sur « '+button.textContent.trim()+' ».';return;}
+      const same=e=>e.type===type&&compact(e.title)===compact(title);
+      if(same(data)||(!linkMode&&form.elements.type.value===type&&compact(form.elements.title.value)===compact(title))){
+        status.textContent='Une fiche ne peut pas être reliée à elle-même.';return;
+      }
+      let target=[...pending,...getState().entries].find(same);
+      if(!target){
+        target={id:crypto.randomUUID(),title,type,body:'',source:'',url:'',topics:[],links:[data.id],
+          favorite:false,archived:false,verify:false,attachment:null,cover:'',demo:false,date:day(),createdAt:entry?Date.now():data.createdAt-1};
+        pending.unshift(target);
+      }
+      selected.add(target.id);
+      markDirty();filter.value='';related();
+      status.textContent=target.title+' · '+(pending.includes(target)?'Création et lien à l’enregistrement':'Fiche existante sélectionnée');
+    };
     $('.check-list',form).onchange=e=>{
       if(e.target.checked) selected.add(e.target.value);
       else selected.delete(e.target.value);
@@ -112,7 +138,11 @@ export function makeEditor(getState, write, onSave) {
       }
       function updateType(){
         const type=form.elements.type.value;
-        $('#body-label span',form).textContent=({note:'Note',quote:'Citation',article:'Résumé ou commentaire',image:'Légende',document:'Description'})[type];
+        const entity=type==='person'||type==='country';
+        $('#title-label',form).textContent=entity?(type==='person'?'Nom de la personnalité':'Nom du pays'):'Titre';
+        form.elements.title.required=entity;
+        form.elements.title.placeholder=entity?(type==='person'?'Prénom et nom':'Nom du pays'):'Donnez un titre à votre info';
+        $('#body-label span',form).textContent=({person:'Fonction et biographie',country:'Contexte et repères',note:'Note',quote:'Citation',article:'Résumé ou commentaire',image:'Légende',document:'Description'})[type];
         form.elements.body.placeholder=type==='quote'?'Saisissez les mots exacts…':'Qu’aimeriez-vous retenir ?';
         form.elements.url.required=type==='article'&&!data.attachment;
         form.dataset.type=type;
@@ -150,6 +180,8 @@ export function makeEditor(getState, write, onSave) {
         data.topics=[...chosen];
         data.verify=fields.has('verify');
         data.favorite=fields.has('favorite');
+        if(['person','country'].includes(data.type)&&!data.title)return message('Indiquez un nom.',true);
+        if(pending.some(e=>selected.has(e.id)&&e.type===data.type&&compact(e.title)===compact(data.title)))return message('Retirez le lien vers la fiche du même nom.',true);
         if(!data.title&&!data.body&&!data.url&&!data.attachment&&!data.cover)
           return message('Saisissez un titre, du texte, un lien ou joignez un fichier.',true);
         if(data.type==='image'&&!data.cover&&!data.attachment?.mime.startsWith('image/'))
@@ -168,6 +200,7 @@ export function makeEditor(getState, write, onSave) {
           const links=selected.has(e.id)?[...e.links,data.id]:e.links.filter(key=>key!==data.id);
           return {...e, links};
         });
+        entries.unshift(...pending.filter(e=>selected.has(e.id)));
         if(!entry) entries.unshift(data);
         await write({...state,entries});
         dialog.close();

@@ -68,6 +68,22 @@
 .map-preview .points:not(:has(svg[viewBox])){display:flex;flex-direction:column;justify-content:center;gap:14px}
 .map-preview .points:not(:has(svg[viewBox])) svg{color:#d9534c}
 .network .node[aria-pressed=true] span {font-weight:700}
+.person{--tone:#7042bc}
+.country{--tone:#097765}
+.node-title .icon{color:var(--node-color);margin-right:5px}
+.quick-links,.entity-links,.link-buttons{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.quick-links,.entity-links:not(:empty){margin-top:12px}
+.quick-links button,.entity-links button{color:var(--tone);font-size:12px;min-height:32px;padding:6px 10px}
+.entity-links button{display:inline-flex;align-items:center;gap:6px;background:color-mix(in srgb,var(--tone) 7%,white);border-radius:8px;max-width:100%;overflow-wrap:anywhere}
+.entity-links button:hover{background:color-mix(in srgb,var(--tone) 14%,white)}
+.quick-status:not(:empty){display:block;margin-top:8px}
+.link-buttons{justify-content:flex-end;flex:none}
+.check-list .type-mark{font-size:11px;width:98px}
+.editor .type-choice{justify-content:flex-start;gap:7px}
+.editor .type-choice label{padding:7px 10px;flex:auto}
+.editor .link-choice summary{font-size:12px}
+@media(min-width:601px){.filters{flex-wrap:wrap}}
+@media(max-width:600px){.check-list .type-mark{width:18px;font-size:0}.link-buttons{gap:4px}.quick-links button{padding-inline:7px}}
 .network .net-tools span {font-weight:580;color:#565b65}
 @media (max-width:600px) {
   .network .net-tools {padding:6px 10px;gap:2px}

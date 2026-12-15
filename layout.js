@@ -1,4 +1,4 @@
-import { user } from './cloud.js';
+import { user } from './cloud.js?v=3';
 
 const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
 

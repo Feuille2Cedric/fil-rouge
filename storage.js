@@ -2,7 +2,7 @@
 const DATABASE = 'fil-rouge';
 const STORE = 'carnet';
 const MAX_FILE = 10 * 1024 * 1024;
-const TYPES = ['note', 'article', 'image', 'quote', 'document'];
+const TYPES = ['note', 'article', 'image', 'quote', 'document', 'person', 'country'];
 const COVERS = ['', 'assets/assemblee.webp', 'assets/paris.webp'];
 const FORMATS = {
   'image/jpeg': ['jpg', 'jpeg', 'jfif'],

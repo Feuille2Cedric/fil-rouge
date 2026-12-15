@@ -1,11 +1,11 @@
-import { loadState, saveState, readBackup, exportBackup } from './storage.js';
+import { loadState, saveState, readBackup, exportBackup } from './storage.js?v=3';
 import { cleanFeed, day } from './examples.js?v=2';
-import { $, $$, icon, ib, types, esc, dot, pill, plural, typeMark, sourceOf, titleOf, searchEntry, shortDate } from './ui.js';
-import { modal, dismiss, message, ask, topDialog, closeAll } from './dialogs.js';
-import { makeEditor } from './editor.js';
-import { preview, network, resizeNetwork, edges } from './graph.js?v=2';
-import { connect, user, updated, loadCloud, saveCloud } from './cloud.js';
-import { accountButton, showAccount } from './account.js';
+import { $, $$, icon, ib, types, esc, dot, pill, plural, typeMark, sourceOf, titleOf, searchEntry, shortDate } from './ui.js?v=3';
+import { modal, dismiss, message, ask, topDialog, closeAll } from './dialogs.js?v=3';
+import { makeEditor } from './editor.js?v=3';
+import { preview, network, resizeNetwork, edges } from './graph.js?v=3';
+import { connect, user, updated, loadCloud, saveCloud } from './cloud.js?v=3';
+import { accountButton, showAccount } from './account.js?v=3';
 
 let state, view='all', topicId='', filter='', sort='recent', query='', limit=25, focus='', zoom=1, saving=false;
 const entryOf=id=>state.entries.find(e=>e.id===id);
@@ -205,7 +205,7 @@ function renderMain(){
     scaleMap(); $('.net-scroll')?.scrollTo(x,y); return;
   }
   const filters=`<div class="filters" aria-label="Filtrer par type">
-    ${[['',['Tout','']],...Object.entries(types)].map(([id,[name,symbol]])=>`<button data-action="filter" data-id="${id}" aria-pressed="${filter===id}">${id?icon(symbol,15)+name+'s':name}</button>`).join('')}</div>`;
+    ${[['',['Tout','']],...Object.entries(types)].map(([id,[name,symbol]])=>`<button data-action="filter" data-id="${id}" aria-pressed="${filter===id}">${id?icon(symbol,15)+name+(id==='country'?'':'s'):name}</button>`).join('')}</div>`;
   $('#main').innerHTML=`<div class="main-col">${heading}${map?'':filters}
     ${query?`<div class="result-count">${plural(list.length,'résultat')} pour « ${esc(query)} » ${ib('clear','x','Effacer la recherche')}</div>`:''}
     <section class="feed" aria-label="Informations">
@@ -222,6 +222,8 @@ function renderMain(){
 function more(){return '<button class="secondary more" data-action="more">Afficher la suite</button>';}
 
 function empty() {
+  if(!query&&['person','country'].includes(filter))return `<div class="empty panel">${icon(types[filter][1],34)}
+    <h2>${filter==='person'?'Aucune personnalité':'Aucun pays'}</h2><button class="primary" data-action="new">${icon('plus')} ${filter==='person'?'Ajouter une personnalité':'Ajouter un pays'}</button></div>`;
   const filtering=query||filter;
   if(!filtering&&view==='all'&&!state.entries.length)return `<div class="welcome panel">
   <div class="orbit"><i>${icon('newspaper',27)}</i><i>${icon('pen-line',32)}</i><i>${icon('image',26)}</i></div>
@@ -298,8 +300,9 @@ function card(e) {
     <div class="card-head">${meta(e)}${star(e)}${ib('menu','ellipsis','Options de l’info',e.id)}</div>
     <h2 class="${title?'':'sr'}"><button data-action="read" data-id="${e.id}">${esc(title||titleOf(e))}</button></h2>
     ${description(e)}${file(e)}
+    <div class="entity-links">${e.links.map(entryOf).filter(x=>['country','person'].includes(x.type)).map(x=>`<button class="${x.type}" data-action="read" data-id="${x.id}">${icon(types[x.type][1],14)}${esc(titleOf(x))}</button>`).join('')}</div>
     <div class="card-footer"><div class="pills">${tags(e)}${e.verify?'<span class="pending">'+icon('circle-dashed',13)+'À vérifier</span>':''}</div>
-      <button class="links" data-action="${e.links.length?'read-links':'link'}" data-id="${e.id}">${icon('link-2',17)}${e.links.length?plural(e.links.length,'lien'):'Relier'}</button>
+      <div class="link-buttons">${e.links.length?`<button class="links" data-action="read-links" data-id="${e.id}">${plural(e.links.length,'lien')}</button>`:''}<button class="links" data-action="link" data-id="${e.id}">${icon('link-2',17)}Relier</button></div>
     </div></article>`;
 }
 
